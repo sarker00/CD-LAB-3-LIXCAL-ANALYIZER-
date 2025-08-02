@@ -1,0 +1,134 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+
+using namespace std;
+
+// Manually check if a character is a whitespace
+bool isWhiteSpace(char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+// Manually check if a character is punctuation
+bool isPunctuation(char c) {
+    string punct = ";+-*/=<>!(){}[],";
+    for (int i = 0; i < punct.size(); i++) {
+        if (c == punct[i]) return true;
+    }
+    return false;
+}
+
+// Manually check if a string is a number (only digits)
+bool isNumber(const string& token) {
+    for (int i = 0; i < token.size(); i++) {
+        if (token[i] < '0' || token[i] > '9') return false;
+    }
+    return !token.empty();
+}
+
+// Manually check if a string is a valid variable name
+bool isVariable(const string& token) {
+    if (token.empty()) return false;
+    char first = token[0];
+    if (!((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z') || first == '_'))
+        return false;
+    for (int i = 1; i < token.size(); i++) {
+        char c = token[i];
+        if (!((c >= 'a' && c <= 'z') ||
+              (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') ||
+              c == '_')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Check if the string is an operator
+bool isOperator(const string& token) {
+    string ops[] = { "+", "-", "*", "/", "=", "==", "!=", "<", "<=", ">", ">=" };
+    for (int i = 0; i < 12; i++) {
+        if (token == ops[i])
+            return true;
+    }
+    return false;
+}
+
+// Split line into tokens manually
+vector<string> tokenize(const string& line) {
+    vector<string> tokens;
+    string token = "";
+    for (int i = 0; i < line.size(); i++) {
+        char c = line[i];
+
+        if (isWhiteSpace(c)) {
+            if (!token.empty()) {
+                tokens.push_back(token);
+                token = "";
+            }
+        } else if (isPunctuation(c)) {
+            if (!token.empty()) {
+                tokens.push_back(token);
+                token = "";
+            }
+
+            // Handle two-character operators
+            if ((c == '=' || c == '!' || c == '<' || c == '>') && i + 1 < line.size() && line[i + 1] == '=') {
+                string op = "";
+                op += c;
+                op += line[i + 1];
+                tokens.push_back(op);
+                i++;
+            } else {
+                string single(1, c);
+                tokens.push_back(single);
+            }
+        } else {
+            token += c;
+        }
+    }
+
+    if (!token.empty()) {
+        tokens.push_back(token);
+    }
+
+    return tokens;
+}
+
+// Detect token types
+void detectToken(const string& token) {
+    if (token == ";") {
+        cout << "[Semicolon]    => " << token << endl;
+    } else if (isOperator(token)) {
+        cout << "[Operator]     => " << token << endl;
+    } else if (isNumber(token)) {
+        cout << "[Number]       => " << token << endl;
+    } else if (isVariable(token)) {
+        cout << "[Variable]     => " << token << endl;
+    } else {
+        cout << "[Unknown]      => " << token << endl;
+    }
+}
+
+int main() {
+    string path = "C:\\Users\\TS\\Desktop\\text.txt";  // Change the path accordingly
+
+    ifstream file(path);
+    if (!file.is_open()) {
+        cout << "Failed to open file.\n";
+        return 1;
+    }
+
+    string line;
+    while (getline(file, line)) {
+        vector<string> tokens = tokenize(line);
+        for (int i = 0; i < tokens.size(); i++) {
+            detectToken(tokens[i]);
+        }
+    }
+
+    file.close();
+    return 0;
+}
+
